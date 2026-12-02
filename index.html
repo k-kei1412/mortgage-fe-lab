@@ -21,9 +21,10 @@
       <span class="brand-mark" aria-hidden="true">MB</span>
       <div>
         <h1>Mortgage × FE × Legal 学習ラボ</h1>
-        <p class="brand-sub">モーゲージバンク実務 × IT / 基本情報 × 法務</p>
+        <p class="brand-sub" id="brand-sub">モーゲージバンク実務 × IT / 基本情報 × 法務</p>
       </div>
     </div>
+    <nav id="exam-switch" class="exam-switch" aria-label="試験の切替"></nav>
     <nav class="tabs" role="tablist" aria-label="メニュー">
       <button class="tab is-active" role="tab" data-view="study" aria-selected="true"><span class="tab-main">学ぶ</span><span class="tab-sub">勉強用ページ</span></button>
       <button class="tab" role="tab" data-view="practice" aria-selected="false"><span class="tab-main">解く</span><span class="tab-sub">問題演習</span></button>
@@ -51,6 +52,12 @@
         <div id="theme-panel" class="theme-panel" role="tabpanel"></div>
       </div>
 
+      <div class="card" id="syllabus-card" hidden>
+        <h2>シラバス対応表（出題範囲の網羅状況）</h2>
+        <p class="muted" id="syllabus-note"></p>
+        <div id="syllabus-table" class="table-wrap"></div>
+      </div>
+
       <div class="card">
         <h2>用語集・早見ミニ辞典</h2>
         <div class="list-tools">
@@ -72,7 +79,7 @@
             <span>大分類</span>
             <select id="f-category"></select>
           </label>
-          <label class="field">
+          <label class="field" id="field-fedomain">
             <span>FE系区分</span>
             <select id="f-fedomain"></select>
           </label>
@@ -107,7 +114,7 @@
             </select>
           </label>
         </div>
-        <label class="check">
+        <label class="check" id="check-codeonly">
           <input type="checkbox" id="f-codeonly">
           <span>コード・SQL・疑似言語つきの問題のみ</span>
         </label>
@@ -131,6 +138,7 @@
         </div>
         <div id="q-tags" class="tags"></div>
         <p id="q-text" class="q-text"></p>
+        <div id="q-figure"></div>
         <div id="q-code"></div>
         <div id="q-choices" class="choices" role="group" aria-label="選択肢"></div>
         <div id="q-feedback" class="feedback" aria-live="polite" hidden></div>
@@ -156,18 +164,36 @@
     <!-- ============ 成績 ============ -->
     <section id="view-dashboard" class="view" hidden>
       <div class="card">
-        <h2>学習サマリー</h2>
+        <h2 id="dash-title">学習サマリー</h2>
         <div id="stat-cards" class="stat-cards"></div>
         <div class="btn-row">
           <button id="btn-review-flagged" class="btn btn-primary">要復習の問題を解く</button>
           <button id="btn-review-wrong" class="btn btn-outline">直近で間違えた問題を解く</button>
         </div>
       </div>
+      <div class="card" id="card-studylog">
+        <h2>学習記録（毎日）</h2>
+        <p class="muted small">問題を解くと、日ごとの問題数・正答数・解答にかかった時間が自動で記録されます。学ぶで開いた項目も記録されます。紙での勉強や読書の時間は下の欄で入力できます。記録はすべての試験の合計です。</p>
+        <div id="log-stats" class="stat-cards"></div>
+        <h3 class="log-h">直近6週間</h3>
+        <div id="log-cal" class="log-cal" aria-label="直近6週間の学習カレンダー"></div>
+        <div class="log-legend muted small"><span>少ない</span><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><span>多い（日付を押すとその日を編集）</span></div>
+        <h3 class="log-h">記録を入力する</h3>
+        <div class="log-form">
+          <label>日付 <input type="date" id="log-date"></label>
+          <label>学習時間（分） <input type="number" id="log-minutes" min="0" max="1440" step="5" inputmode="numeric" placeholder="例：90"></label>
+          <label class="log-memo">メモ（やったこと・気づき） <textarea id="log-memo" rows="2" maxlength="500" placeholder="例：第2週 OS とセマフォ。科目B 3問、トレースで1問ミス"></textarea></label>
+          <div id="log-auto" class="muted small"></div>
+          <div class="btn-row"><button id="btn-log-save" class="btn btn-primary" type="button">この日の記録を保存</button></div>
+        </div>
+        <h3 class="log-h">日ごとの記録</h3>
+        <div id="log-list" class="table-wrap"></div>
+      </div>
       <div class="card">
         <h2>大分類別</h2>
         <div id="table-category" class="table-wrap"></div>
       </div>
-      <div class="card">
+      <div class="card" id="card-fedomain">
         <h2>FE系区分別</h2>
         <div id="table-fedomain" class="table-wrap"></div>
       </div>
@@ -177,7 +203,7 @@
       </div>
       <div class="card danger-zone">
         <h2>学習履歴のリセット</h2>
-        <p class="muted">解答数・正答数・最終解答日時を消去します。問題データは消えません。</p>
+        <p class="muted">解答数・正答数・最終解答日時を消去します。問題データと「学習記録（毎日）」は消えません。</p>
         <button id="btn-reset-open" class="btn btn-danger-outline">学習履歴をリセット…</button>
         <div id="reset-confirm" class="confirm-box" hidden>
           <p>確認のため、下の欄に <strong>リセット</strong> と入力してください。</p>
@@ -216,7 +242,7 @@
       <div class="card">
         <h2>ファイルのインポート / エクスポート</h2>
         <div class="btn-row">
-          <button id="btn-export-all" class="btn btn-outline">全問題をエクスポート</button>
+          <button id="btn-export-all" class="btn btn-outline">全問題（全試験）をエクスポート</button>
           <button id="btn-export-custom" class="btn btn-outline">追加問題のみエクスポート</button>
           <button id="btn-export-backup" class="btn btn-outline">バックアップ（追加問題＋学習履歴）</button>
         </div>
@@ -293,6 +319,34 @@
 
   <script src="questions.js"></script>
   <script src="study.js"></script>
+  <script src="figures.js"></script>
+  <script src="exam-fe.js"></script>
+  <script src="exam-fe-a2.js"></script>
+  <script src="exam-fe-a3.js"></script>
+  <script src="exam-fe-b2.js"></script>
+  <script src="exam-fe-study2.js"></script>
+  <script src="exam-fe-kit.js"></script>
+  <script src="exam-fe-a4.js"></script>
+  <script src="exam-fe-a5.js"></script>
+  <script src="exam-fe-a6.js"></script>
+  <script src="exam-fe-a7.js"></script>
+  <script src="exam-fe-a8.js"></script>
+  <script src="exam-fe-b3.js"></script>
+  <script src="exam-fe-b4.js"></script>
+  <script src="exam-fe-b5.js"></script>
+  <script src="exam-fe-study3.js"></script>
+  <script src="exam-zaimu3.js"></script>
+  <script src="exam-zaimu3-2.js"></script>
+  <script src="exam-zaimu3-study2.js"></script>
+  <script src="exam-zaimu3-3.js"></script>
+  <script src="exam-zaimu3-4.js"></script>
+  <script src="exam-zaimu3-study3.js"></script>
+  <script src="exam-homu3.js"></script>
+  <script src="exam-homu3-2.js"></script>
+  <script src="exam-homu3-study2.js"></script>
+  <script src="exam-homu3-3.js"></script>
+  <script src="exam-homu3-4.js"></script>
+  <script src="exam-homu3-study3.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

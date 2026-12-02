@@ -336,6 +336,62 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tab.is-active .tab-sub { color: var(--primary); }
 
 /* ================================================================
+ * 追記：試験の切替（総合／基本情報／財務3級／法務3級）
+ * ================================================================ */
+.exam-switch {
+  display: flex; gap: 4px; max-width: 880px; margin: 10px auto 0; padding: 3px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.exam-switch::-webkit-scrollbar { display: none; }
+.exam-btn {
+  appearance: none; border: 0; background: none; color: var(--muted); cursor: pointer;
+  font: inherit; font-size: .88rem; font-weight: 700; flex: 1 0 auto;
+  padding: 6px 12px; border-radius: 7px; white-space: nowrap;
+  display: inline-flex; align-items: baseline; justify-content: center; gap: 6px;
+  touch-action: manipulation;
+}
+.exam-btn:hover { color: var(--text); }
+.exam-btn.is-active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.exam-count { font-size: .7rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.exam-btn.is-active .exam-count { color: var(--primary); }
+@media (max-width: 560px) {
+  .exam-switch { margin-top: 8px; gap: 2px; }
+  .exam-btn { flex: 1 1 0; min-width: 0; padding: 6px 4px; font-size: .8rem; flex-direction: column; align-items: center; gap: 0; line-height: 1.25; }
+  .exam-count { font-size: .62rem; }
+}
+
+/* ================================================================
+ * 追記：図（問題・解説・学ぶ）とシラバス対応表
+ * ================================================================ */
+.fig {
+  margin: 0 0 14px; padding: 10px; background: #fff; border: 1px solid var(--border); border-radius: 8px;
+  overflow-x: auto; text-align: center; cursor: zoom-in;
+}
+.fig img { max-width: 100%; height: auto; display: inline-block; vertical-align: top; }
+.fig.is-zoomed { cursor: zoom-out; text-align: left; }
+.fig.is-zoomed img { max-width: none; width: auto; min-width: 100%; zoom: 1.5; }
+.fig figcaption { margin-top: 6px; font-size: .8rem; color: #5d6773; }
+.ex-block .fig { margin: 10px 0 2px; }
+.study-figure .fig { margin-bottom: 0; }
+.study-figure .fig + .fig { margin-top: 10px; }
+.syllabus-table td { vertical-align: middle; white-space: normal; }
+.syllabus-table td.num, .syllabus-table td:last-child, .syllabus-table th { white-space: nowrap; }
+.syllabus-table .bar-cell { width: 18%; min-width: 96px; }
+.syllabus-table td:nth-child(2) { min-width: 6em; }
+@media (max-width: 560px) {
+  .syllabus-table th:nth-child(1), .syllabus-table td:nth-child(1),
+  .syllabus-table th:nth-child(5), .syllabus-table td:nth-child(5) { display: none; }
+  .syllabus-table th, .syllabus-table td { padding: 8px 6px; }
+}
+.syllabus-table .syl-field { font-weight: 700; white-space: nowrap; }
+.syl-middle { display: block; font-weight: 600; }
+.syl-topics { display: block; font-size: .75rem; color: var(--muted); line-height: 1.45; }
+.syl-empty td { background: var(--ng-soft); }
+.section-quiz { margin-top: 0; }
+.over-time { color: var(--ng) !important; font-weight: 700; }
+
+/* ================================================================
  * 追記：勉強用ページ
  * ================================================================ */
 .intro-card h2 { margin-bottom: 6px; }
@@ -443,3 +499,27 @@ body { -webkit-tap-highlight-color: transparent; }
   .btn-row .btn { flex: 1 1 auto; }
   .btn-row input[type="text"] { width: 100%; }
 }
+
+/* ---------- 学習記録（毎日） ---------- */
+.small { font-size: .8rem; }
+.log-h { font-size: .95rem; margin: 16px 0 8px; }
+.log-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 44px)); gap: 4px; }
+.log-dow { font-size: .72rem; color: var(--muted); text-align: center; }
+.log-day { height: 34px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text); font-size: .78rem; cursor: pointer; padding: 0; font-variant-numeric: tabular-nums; }
+.log-day:disabled { opacity: .35; cursor: default; }
+.log-day.is-today { outline: 2px solid var(--primary); outline-offset: 1px; }
+.log-day.lv1, .log-legend .lv1 { background: #d7e5f8; }
+.log-day.lv2, .log-legend .lv2 { background: #a9c6ef; }
+.log-day.lv3, .log-legend .lv3 { background: #5f93dc; color: #fff; }
+.log-day.lv4, .log-legend .lv4 { background: #1f5fbf; color: #fff; }
+.log-legend { display: flex; align-items: center; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+.log-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+.log-form { display: grid; gap: 8px; max-width: 560px; }
+.log-form label { display: grid; gap: 4px; font-size: .85rem; }
+.log-form input, .log-form textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.log-form input[type="number"] { max-width: 140px; }
+.log-form input[type="date"] { max-width: 180px; }
+.log-table td { white-space: pre-line; vertical-align: top; }
+.log-table .log-memo-cell { white-space: normal; min-width: 160px; }
+.log-row { cursor: pointer; }
+.log-row:hover td { background: var(--surface-2); }

@@ -4,7 +4,7 @@
  * - オフラインのときはキャッシュから表示する
  * 問題やコードを更新したら CACHE_VERSION を上げると、古いキャッシュが削除される。
  */
-const CACHE_VERSION = 'mbq-v1';
+const CACHE_VERSION = 'mbq-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,34 @@ const ASSETS = [
   './app.js',
   './questions.js',
   './study.js',
+  './figures.js',
+  './exam-fe.js',
+  './exam-fe-a2.js',
+  './exam-fe-a3.js',
+  './exam-fe-b2.js',
+  './exam-fe-study2.js',
+  './exam-fe-kit.js',
+  './exam-fe-a4.js',
+  './exam-fe-a5.js',
+  './exam-fe-a6.js',
+  './exam-fe-a7.js',
+  './exam-fe-a8.js',
+  './exam-fe-b3.js',
+  './exam-fe-b4.js',
+  './exam-fe-b5.js',
+  './exam-fe-study3.js',
+  './exam-zaimu3.js',
+  './exam-zaimu3-2.js',
+  './exam-zaimu3-study2.js',
+  './exam-zaimu3-3.js',
+  './exam-zaimu3-4.js',
+  './exam-zaimu3-study3.js',
+  './exam-homu3.js',
+  './exam-homu3-2.js',
+  './exam-homu3-study2.js',
+  './exam-homu3-3.js',
+  './exam-homu3-4.js',
+  './exam-homu3-study3.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
