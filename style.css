@@ -523,3 +523,11 @@ body { -webkit-tap-highlight-color: transparent; }
 .log-table .log-memo-cell { white-space: normal; min-width: 160px; }
 .log-row { cursor: pointer; }
 .log-row:hover td { background: var(--surface-2); }
+
+/* ---------- ヒント ---------- */
+.hint-box { margin: 4px 0 10px; }
+.hint-body { margin-top: 8px; padding: 10px 12px; border-left: 4px solid var(--warn); background: var(--warn-soft); border-radius: 6px; }
+.hint-body h4 { margin: 0 0 4px; font-size: .85rem; color: var(--warn); }
+.hint-text { margin: 0; white-space: pre-wrap; line-height: 1.7; }
+.hint-rel { margin: 6px 0 0; font-size: .8rem; }
+.choice.is-eliminated { opacity: .45; text-decoration: line-through; }

@@ -66,7 +66,7 @@
    * 問題データの検証・正規化
    * ================================================================ */
   const REQUIRED_STRINGS = ['id', 'category', 'subCategory', 'difficulty', 'question'];
-  const OPTIONAL_STRINGS = ['sourceType', 'feDomain', 'code', 'codeLang', 'exam', 'figure', 'figureAlt'];
+  const OPTIONAL_STRINGS = ['sourceType', 'feDomain', 'code', 'codeLang', 'exam', 'figure', 'figureAlt', 'hint'];
   const MAX_FIGURE_LENGTH = 300000;
   /** 図（SVG文字列）の形式チェック。表示は <img> で行うため、図の中のスクリプトは実行されない */
   const isSvgFigure = (s) => typeof s === 'string' && /^<svg[\s>]/i.test(s.trim()) && s.length <= MAX_FIGURE_LENGTH;
@@ -196,10 +196,14 @@
   /* ================================================================
    * 状態
    * ================================================================ */
+  // 問題ごとのヒント（hints-*.js が window.QUESTION_HINTS に { 問題ID: ヒント } で登録する）
+  const HINTS = window.QUESTION_HINTS && typeof window.QUESTION_HINTS === 'object' ? window.QUESTION_HINTS : {};
+  const withHint = (q) => (q && !q.hint && typeof HINTS[q.id] === 'string' ? Object.assign({}, q, { hint: HINTS[q.id] }) : q);
   const BUILTIN = [
     ...(Array.isArray(window.BUILTIN_QUESTIONS) ? window.BUILTIN_QUESTIONS : []),
     ...EXAM_PACKS.flatMap(p => (Array.isArray(p.questions) ? p.questions : []).map(q => Object.assign({}, q, { exam: p.id })))
   ]
+    .map(withHint)
     .map(normalizeQuestion)
     .filter(q => {
       const errs = validateQuestion(q);
@@ -691,20 +695,32 @@
    *   quiz: { label, subs?: [中分類], categories?: [大分類], pick?: [{ category, n }], limit?, limitMin? }
    *   pick があれば大分類ごとに n 問ずつ無作為に選ぶ（模擬試験）。なければ subs・categories に合う問題から limit 問
    */
+  /**
+   * 出題ボタンの対象になる問題（pick 以外）
+   *   subs / categories のどれかに当てはまり、keywords があれば問題文・コード・選択肢・解説の結論のどれかにそのいずれかを含むもの
+   */
+  function sectionQuizPool(qz) {
+    const kws = Array.isArray(qz.keywords) ? qz.keywords.filter(k => typeof k === 'string' && k) : [];
+    return scopedQuestions().filter(q => {
+      const inScope = (Array.isArray(qz.subs) && qz.subs.includes(q.subCategory) && !q.category.startsWith('科目B'))
+        || (Array.isArray(qz.categories) && qz.categories.includes(q.category));
+      if (!inScope) return false;
+      if (!kws.length) return true;
+      const hay = [q.question, q.code || '', ...q.choices, (q.explanation && q.explanation.conclusion) || ''].join('\n');
+      return kws.some(k => hay.includes(k));
+    });
+  }
   function sectionQuizIds(qz) {
     const pool = scopedQuestions();
     if (Array.isArray(qz.pick)) {
       return qz.pick.flatMap(p => shuffle(pool.filter(q => q.category === p.category)).slice(0, p.n)).map(q => q.id);
     }
-    const list = pool.filter(q => (Array.isArray(qz.subs) && qz.subs.includes(q.subCategory) && !q.category.startsWith('科目B'))
-      || (Array.isArray(qz.categories) && qz.categories.includes(q.category)));
-    const ids = shuffle(list).map(q => q.id);
+    const ids = shuffle(sectionQuizPool(qz)).map(q => q.id);
     return qz.limit ? ids.slice(0, qz.limit) : ids;
   }
   function sectionQuizCount(qz) {
     if (Array.isArray(qz.pick)) return qz.pick.reduce((s, p) => s + Math.min(p.n, scopedQuestions().filter(q => q.category === p.category).length), 0);
-    const n = scopedQuestions().filter(q => (Array.isArray(qz.subs) && qz.subs.includes(q.subCategory) && !q.category.startsWith('科目B'))
-      || (Array.isArray(qz.categories) && qz.categories.includes(q.category))).length;
+    const n = sectionQuizPool(qz).length;
     return qz.limit ? Math.min(qz.limit, n) : n;
   }
 
@@ -781,6 +797,7 @@
       el('span', { class: 'mark' })));
     });
 
+    renderHint(q);
     $('#q-feedback').hidden = true;
     $('#q-explain').hidden = true;
     clear($('#q-explain'));
@@ -789,6 +806,63 @@
     next.textContent = quiz.index + 1 >= total ? '結果を見る' : '次へ';
     renderFlagButton(q);
     $('#quiz-play').scrollIntoView({ block: 'start', behavior: 'auto' });
+  }
+
+  /* ---------------- ヒント ---------------- */
+  /** その問題が対応する学ぶの項目（「この項目の問題を解く」の対象に含まれる最初の項目） */
+  function relatedSection(q) {
+    const themes = currentExam().themes || [];
+    for (const t of themes) {
+      for (const s of t.sections || []) {
+        const qz = s.quiz;
+        if (!qz || qz.pick || qz.limit) continue;
+        if (sectionQuizPool(qz).some(x => x.id === q.id)) return { theme: t, section: s };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * 解答前に「ヒント」ボタンを表示する
+   *   1段目：その問題の考え方・解き方（q.hint）と、関係する学ぶの項目
+   *   2段目：誤りの選択肢を1つ消す（選択肢が2つになるまで）
+   */
+  function renderHint(q) {
+    const box = clear($('#q-hint'));
+    quiz.hintLevel = 0;
+    const btn = el('button', { class: 'btn btn-outline btn-sm hint-btn', type: 'button' }, '💡 ヒントを見る');
+    const body = el('div', { class: 'hint-body', hidden: true });
+    btn.addEventListener('click', () => {
+      if (quiz.answered) return;
+      if (quiz.hintLevel === 0) {
+        quiz.hintLevel = 1;
+        const rel = relatedSection(q);
+        body.append(el('h4', { text: '考え方・解き方のヒント' }));
+        if (q.hint) {
+          body.append(el('p', { class: 'hint-text', text: q.hint }));
+        } else if (rel && rel.section.summary) {
+          body.append(el('p', { class: 'hint-text', text: rel.section.summary }));
+        } else {
+          body.append(el('p', { class: 'hint-text', text: '問題文のキーワードに線を引き、何を求められているか（原因・対策・定義・計算結果のどれか）を先に確認しましょう。' }));
+        }
+        if (rel) body.append(el('p', { class: 'hint-rel muted', text: `関係する学ぶの項目：${rel.theme.no || ''} ${rel.theme.title} ／ ${rel.section.title}` }));
+        body.hidden = false;
+        btn.textContent = '💡 もう1段ヒント（誤りの選択肢を1つ消す）';
+        return;
+      }
+      // 2段目以降：まだ消していない誤りの選択肢を1つ消す
+      const rest = [...$('#q-choices').querySelectorAll('.choice')]
+        .filter(b => Number(b.dataset.index) !== q.answerIndex && !b.classList.contains('is-eliminated'));
+      const remaining = $('#q-choices').querySelectorAll('.choice:not(.is-eliminated)').length;
+      if (!rest.length || remaining <= 2) { btn.disabled = true; return; }
+      const pick = rest[Math.floor(Math.random() * rest.length)];
+      pick.classList.add('is-eliminated');
+      pick.disabled = true;
+      pick.querySelector('.mark').textContent = '✗ ヒントで除外';
+      quiz.hintLevel += 1;
+      if (remaining - 1 <= 2) { btn.disabled = true; btn.textContent = '💡 これ以上のヒントはありません'; }
+    });
+    box.append(btn, body);
   }
 
   function answer(choiceIndex) {
@@ -807,7 +881,9 @@
     progress[q.id] = p;
     persistProgress();
     logAnswer(examOf(q), correct, Date.now() - (quiz.shownAt || Date.now()));
-    quiz.results.push({ id: q.id, chosen: choiceIndex, correct });
+    quiz.results.push({ id: q.id, chosen: choiceIndex, correct, hint: quiz.hintLevel || 0 });
+    const hb = $('#q-hint .hint-btn');
+    if (hb) hb.hidden = true;
 
     // 選択肢の表示
     $('#q-choices').querySelectorAll('.choice').forEach(btn => {
@@ -873,6 +949,8 @@
     if (total < quiz.ids.length) {
       sum.append(el('span', { class: 'muted', text: `（全 ${quiz.ids.length} 問中 ${total} 問で中断）` }));
     }
+    const hinted = quiz.results.filter(r => r.hint).length;
+    if (hinted) sum.append(el('span', { class: 'muted', text: `ヒントを使った問題 ${hinted}問（うち正解 ${quiz.results.filter(r => r.hint && r.correct).length}問）` }));
     if (quiz.limitMin) {
       clearInterval(quizTimer);
       const used = Date.now() - quiz.startedAt;
@@ -1298,6 +1376,7 @@
       sample.codeLang = pack ? 'pseudo' : 'sql';
     }
     sample.choices = ['選択肢A', '選択肢B', '選択肢C', '選択肢D'];
+    sample.hint = '解く前に見るヒント（答えは書かず、注目するキーワード・使う公式・解く手順だけを1〜2文で）';
     sample.answerIndex = 2;
     sample.explanation = {
       conclusion: '結論・要点（1〜2文）',
@@ -1327,6 +1406,7 @@
         ? `- code は必要な問題だけに付ける（${pack ? '疑似言語・SQL など' : 'SQL・Python・疑似言語など'}）。不要なら code と codeLang のキーごと省略する`
         : '- code と codeLang は使わない（キーごと省略する）',
       `- explanation は conclusion（結論）・detail（根拠となる解説）・incident（${incidentLabel}）の3つすべて必須`,
+      '- hint は、解答前に表示する考え方のヒント。正解の選択肢の文言や答えの数値は書かず、注目点・公式・手順だけを示す',
       '- 法令・制度は日本の現行制度に基づく。数値・条文に確信が持てない内容は出題しない',
       '- 計算問題は解説に途中式を書き、答えが一意に決まるよう端数処理の条件を問題文に明記する',
       pack ? '- 過去問の転載はせず、オリジナルの問題にする' : null,

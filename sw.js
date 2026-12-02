@@ -4,7 +4,7 @@
  * - オフラインのときはキャッシュから表示する
  * 問題やコードを更新したら CACHE_VERSION を上げると、古いキャッシュが削除される。
  */
-const CACHE_VERSION = 'mbq-v6';
+const CACHE_VERSION = 'mbq-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -27,6 +27,7 @@ const ASSETS = [
   './exam-fe-b3.js',
   './exam-fe-b4.js',
   './exam-fe-b5.js',
+  './exam-fe-a9.js',
   './exam-fe-study3.js',
   './exam-zaimu3.js',
   './exam-zaimu3-2.js',
@@ -39,6 +40,18 @@ const ASSETS = [
   './exam-homu3-study2.js',
   './exam-homu3-3.js',
   './exam-homu3-4.js',
+  './exam-homu3-5.js',
+  './exam-section-quiz.js',
+  './hints-general.js',
+  './hints-fe-1.js',
+  './hints-fe-2.js',
+  './hints-fe-3.js',
+  './hints-fe-4.js',
+  './hints-fe-5.js',
+  './hints-zm-1.js',
+  './hints-zm-2.js',
+  './hints-hm-1.js',
+  './hints-hm-2.js',
   './exam-homu3-study3.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
